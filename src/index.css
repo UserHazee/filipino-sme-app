@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+/* This is where you put your 'config' now! */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui;
+
+  /* Example: Adding a custom brand color */
+  --color-brand: #3b82f6;
+}
