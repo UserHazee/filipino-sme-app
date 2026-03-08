@@ -8,7 +8,7 @@ function getOnlineStatus() {
 const STATUS_CONFIG = {
   offline: { dot: 'bg-red-500',    label: 'Offline'      },
   syncing: { dot: 'bg-yellow-400', label: 'Syncing...'   },
-  failed:  { dot: 'bg-blue-500',   label: 'Sync Failed'  },
+  failed:  { dot: 'bg-red-500',    label: 'Sync Failed'  },
   synced:  { dot: 'bg-green-500',  label: 'All Synced'   },
   idle:    { dot: 'bg-green-500',  label: 'All Synced'   },
 }
@@ -32,7 +32,7 @@ export default function SyncIndicator() {
   const { dot, label } = STATUS_CONFIG[key] ?? STATUS_CONFIG.idle
 
   return (
-    <div className="fixed top-4 right-4 z-50 flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 rounded-full shadow-sm text-xs font-medium text-gray-700">
+    <div className="fixed top-4 right-4 z-50 flex items-center gap-2 px-3 py-2 bg-slate-900 border border-slate-800 rounded-2xl shadow-lg text-xs font-medium text-slate-200">
       <span className={`w-2 h-2 rounded-full ${dot}`} />
       {label}
     </div>

@@ -1,6 +1,7 @@
 import { dbPromise } from '../../../lib/db'
 import { createProductModel } from '../types/product'
 import { enqueueSync } from './syncService'
+import { recordInventoryEvent } from './inventoryEventService'
 
 export async function createProduct(data) {
   const db = await dbPromise
@@ -50,13 +51,23 @@ export async function adjustStock(id, delta, reason = 'correction') {
   const updated = {
     ...product,
     stock: newStock,
+    version: (product.version ?? 0) + 1,
     updatedAt: new Date().toISOString(),
   }
   await db.put('products', updated)
   await enqueueSync({
-    action: 'ADJUST_STOCK',
+    action: 'UPDATE',
     entity: 'product',
-    payload: { id, delta, reason, newStock },
+    payload: updated,
+    baseVersion: product.version ?? 0,
+  })
+
+  await recordInventoryEvent({
+    productId:   id,
+    productName: product.name ?? null,
+    eventType:   reason,   // inventoryEventService maps this to canonical MOVEMENT_TYPE
+    quantity:    delta,
+    reason,
   })
 
   if (delta > 0) {

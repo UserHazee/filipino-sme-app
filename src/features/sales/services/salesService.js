@@ -12,7 +12,7 @@ export async function recordSale({ productId, quantity: inputQuantity, branchId 
   if (quantity > product.stock) throw new Error('Insufficient stock')
 
   const unitPrice = Number(product.sellingPrice)
-  const costPrice = Number(product.costPrice)
+  const costPrice = Number(product.costPrice ?? 0)
   const today = new Date().toISOString().slice(0, 10)
 
   const allSales = await db.getAll('sales')

@@ -71,30 +71,31 @@ export default function InventoryPage() {
   const handleDelete = (product) => removeProduct(product.id)
 
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <header className="flex items-center justify-between mb-6">
+    <div className="min-h-screen bg-slate-950">
+      <div className="px-4 py-4 max-w-screen-sm mx-auto space-y-4">
+      <header className="flex items-center justify-between mb-4">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Inventory</h1>
+          <h1 className="text-xl font-semibold text-white">Inventory</h1>
           {!loading && (
-            <p className="text-sm text-gray-500 mt-0.5">
+            <p className="text-sm text-slate-400 mt-0.5">
               {products.length} {products.length === 1 ? 'product' : 'products'}
             </p>
           )}
         </div>
         <button
           onClick={handleOpenCreate}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 bg-indigo-500 text-white text-sm font-semibold rounded-xl hover:bg-indigo-600 active:scale-95 transition"
         >
-          + Add Product
+          Add Product
         </button>
       </header>
 
       {error && (
-        <div className="flex items-start justify-between gap-4 mb-4 p-4 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+        <div className="flex items-start justify-between gap-4 p-4 bg-red-500/10 border border-red-500/20 rounded-2xl text-sm text-red-300">
           <span>{error}</span>
           <button
             onClick={clearError}
-            className="shrink-0 text-red-500 hover:text-red-700 font-medium"
+            className="shrink-0 text-red-300 hover:text-red-200 font-semibold"
           >
             Dismiss
           </button>
@@ -102,7 +103,7 @@ export default function InventoryPage() {
       )}
 
       {loading ? (
-        <div className="flex items-center justify-center py-20 text-gray-400 text-sm">
+        <div className="flex items-center justify-center py-20 text-slate-400 text-sm">
           Loading...
         </div>
       ) : (
@@ -127,6 +128,7 @@ export default function InventoryPage() {
         onSubmit={handleSubmitAdjustment}
         product={adjustingProduct}
       />
+      </div>
     </div>
   )
 }

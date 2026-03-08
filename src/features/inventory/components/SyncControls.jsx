@@ -5,15 +5,15 @@ export default function SyncControls({ counts, isSyncing, isOnline, onSync }) {
 
   return (
     <div className="flex items-center gap-4 text-sm">
-      <div className="flex items-center gap-3 flex-1">
-        <span className="text-gray-500">
+      <div className="flex items-center gap-3 flex-1 text-slate-400">
+        <span>
           Pending:{' '}
-          <span className="font-semibold text-gray-800">{counts.pending}</span>
+          <span className="font-semibold text-white">{counts.pending}</span>
         </span>
-        <span className="text-gray-300">|</span>
-        <span className="text-gray-500">
+        <span className="text-slate-600">|</span>
+        <span>
           Failed:{' '}
-          <span className={`font-semibold ${counts.failed > 0 ? 'text-red-600' : 'text-gray-800'}`}>
+          <span className={`font-semibold ${counts.failed > 0 ? 'text-red-400' : 'text-white'}`}>
             {counts.failed}
           </span>
         </span>
@@ -23,14 +23,14 @@ export default function SyncControls({ counts, isSyncing, isOnline, onSync }) {
         <button
           onClick={onSync}
           disabled={syncDisabled}
-          className="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-[44px] px-4 py-2 bg-indigo-500 text-white text-sm font-semibold rounded-xl hover:bg-indigo-600 active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isSyncing ? 'Syncing...' : 'Sync Now'}
         </button>
         <button
           onClick={onSync}
           disabled={retryDisabled}
-          className="px-3 py-1.5 bg-red-50 text-red-600 text-xs font-medium rounded-lg hover:bg-red-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-h-[44px] px-4 py-2 bg-red-500 text-white text-sm font-semibold rounded-xl hover:bg-red-600 active:scale-95 transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Retry Failed
         </button>

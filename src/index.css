@@ -7,3 +7,35 @@
   /* Example: Adding a custom brand color */
   --color-brand: #3b82f6;
 }
+
+body {
+  background-color: #020617;
+  color: #e2e8f0;
+}
+
+.modal-enter {
+  animation: modal-in 200ms ease-out;
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* Safe area padding for bottom nav on iOS (home indicator) */
+.safe-area-pb {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
