@@ -12,8 +12,14 @@ import { getSales } from '../../sales/services/salesService'
 import { getExpenses } from '../../expenses/services/expenseService'
 import { getProducts } from '../../inventory/services/productService'
 import { getStockMovements, MOVEMENT_LABELS } from '../../inventory/services/inventoryEventService'
+import useSyncStatus from '../../../hooks/useSyncStatus'
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+const ONLINE_BADGE = {
+  online: { label: 'Online', classes: 'bg-emerald-400/10 text-emerald-400 ring-1 ring-emerald-400/20' },
+  offline: { label: 'Offline', classes: 'bg-red-400/10 text-red-400 ring-1 ring-red-400/20' },
+}
 
 const safeNum = (v) => Number(v) || 0
 
@@ -124,6 +130,10 @@ export default function DashboardPage() {
   const [products, setProducts] = useState([])
   const [movements, setMovements] = useState([])
   const [loading, setLoading] = useState(true)
+
+  const syncStatus = useSyncStatus()
+  const isOnline = syncStatus !== 'offline'
+  const onlineBadge = ONLINE_BADGE[isOnline ? 'online' : 'offline']
 
   useEffect(() => {
     setLoading(true)
@@ -300,16 +310,16 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          {/* Live badge */}
-          <div
-            className="flex items-center gap-2 mt-1 rounded-full border border-emerald-900/60 bg-emerald-950/40 px-3 py-1.5"
-          >
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
-              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-400" />
+          {/* Online/Offline badge */}
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-bold tracking-widest uppercase ${onlineBadge.classes}`}>
+            <span className="relative flex h-1.5 w-1.5 flex-none">
+              {isOnline && (
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-60" />
+              )}
+              <span className={`relative inline-flex rounded-full h-1.5 w-1.5 ${isOnline ? 'bg-emerald-400' : 'bg-red-400'}`} />
             </span>
-            <span className="text-[10px] font-bold tracking-widest uppercase text-emerald-400">Live</span>
-          </div>
+            {onlineBadge.label}
+          </span>
         </div>
 
         {/* ── KPI Cards ── */}

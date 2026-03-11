@@ -33,8 +33,8 @@ function localToday() {
 
 function StatusBadge({ voided }) {
   return voided
-    ? <span className="inline-flex items-center rounded-md bg-red-400/10 px-2 py-0.5 text-[10px] font-bold text-red-400 ring-1 ring-red-400/20">Voided</span>
-    : <span className="inline-flex items-center rounded-md bg-emerald-400/10 px-2 py-0.5 text-[10px] font-bold text-emerald-400 ring-1 ring-emerald-400/20">Active</span>
+    ? <span className="inline-flex items-center rounded-md bg-red-500/10 px-2 py-0.5 text-[10px] font-bold text-red-400 ring-1 ring-red-500/20">Voided</span>
+    : <span className="inline-flex items-center rounded-md bg-green-500/10 px-2 py-0.5 text-[10px] font-bold text-green-400 ring-1 ring-green-500/20">Active</span>
 }
 
 // ─── Void Modal ───────────────────────────────────────────────────────────────
@@ -49,42 +49,29 @@ function VoidModal({ expense, onConfirm, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4"
-      style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 bg-black/70"
     >
-      <div
-        className="w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-zinc-800 shadow-2xl p-5 pb-8"
-        style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}
-      >
+      <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 pb-8">
         {/* Header */}
         <div className="flex items-start justify-between mb-5">
           <div>
-            <p className="text-[10px] font-semibold tracking-[0.2em] uppercase text-zinc-600 mb-1">Confirm Action</p>
-            <h2
-              className="text-lg font-black text-white tracking-tight"
-              style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-            >
-              Void Expense?
-            </h2>
-            <p className="text-xs text-zinc-500 mt-1">A reversal entry will be created.</p>
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-slate-500 mb-1">Confirm Action</p>
+            <h2 className="text-lg font-bold text-slate-100">Void Expense?</h2>
+            <p className="text-xs text-slate-500 mt-1">A reversal entry will be created.</p>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 transition text-xs"
+            className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-700 text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition text-xs"
           >✕</button>
         </div>
 
         {/* Expense preview */}
-        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-3 mb-5">
-          <p className="text-sm font-semibold text-zinc-100 mb-1">{expense.description ?? expense.productName ?? '—'}</p>
+        <div className="rounded-xl border border-slate-800 bg-slate-800/50 px-4 py-3 mb-5">
+          <p className="text-sm font-semibold text-slate-100 mb-1">{expense.description ?? expense.productName ?? '—'}</p>
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-zinc-600 font-mono">{formatTime(expense.createdAt)}</span>
-            <span
-              className="text-base font-black text-white tabular-nums"
-              style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-            >
-              {peso(expense.amount)}
-            </span>
+            <span className="text-[11px] text-slate-500">{formatTime(expense.createdAt)}</span>
+            <span className="text-base font-bold text-red-400 tabular-nums">{peso(expense.amount)}</span>
           </div>
         </div>
 
@@ -92,16 +79,16 @@ function VoidModal({ expense, onConfirm, onClose }) {
         <div className="flex gap-2">
           <button
             onClick={onClose}
-            className="flex-1 min-h-[44px] px-4 py-2 text-sm font-bold rounded-xl border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:border-zinc-600 transition active:scale-[0.98]"
+            className="flex-1 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700 transition active:scale-[0.98]"
           >Cancel</button>
           <button
             onClick={handleConfirm}
             disabled={busy}
-            className="flex-1 min-h-[44px] px-4 py-2 text-sm font-bold rounded-xl bg-red-500/90 text-white hover:bg-red-500 border border-red-700/50 disabled:opacity-40 transition active:scale-[0.98]"
+            className="flex-1 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl bg-red-500 text-white hover:bg-red-400 disabled:opacity-40 transition active:scale-[0.98]"
           >
             {busy ? (
-              <span className="flex items-center justify-center gap-2 font-mono">
-                <span className="h-3.5 w-3.5 rounded-full border-2 border-red-300/40 border-t-red-200 animate-spin" />
+              <span className="flex items-center justify-center gap-2">
+                <span className="h-3.5 w-3.5 rounded-full border-2 border-red-200/40 border-t-red-100 animate-spin" />
                 Voiding…
               </span>
             ) : 'Confirm Void'}
@@ -127,7 +114,7 @@ function ExpenseForm({ onSubmit, isSubmitting }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-zinc-500 mb-2">
+        <label className="block text-[10px] font-semibold tracking-widest uppercase text-slate-500 mb-1.5">
           Description <span className="text-red-400">*</span>
         </label>
         <input
@@ -136,12 +123,12 @@ function ExpenseForm({ onSubmit, isSubmitting }) {
           onChange={e => setDescription(e.target.value)}
           required
           placeholder="e.g. Electricity bill"
-          className="w-full px-4 py-3 text-sm border border-zinc-800 rounded-xl bg-zinc-900/80 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-600 focus:border-zinc-600 transition-all duration-150 font-mono"
+          className="w-full px-4 py-3 text-sm border border-slate-700 rounded-xl bg-slate-800 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-slate-600 focus:border-slate-600 transition-all"
         />
       </div>
 
       <div>
-        <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase text-zinc-500 mb-2">
+        <label className="block text-[10px] font-semibold tracking-widest uppercase text-slate-500 mb-1.5">
           Amount (₱) <span className="text-red-400">*</span>
         </label>
         <input
@@ -152,7 +139,7 @@ function ExpenseForm({ onSubmit, isSubmitting }) {
           onChange={e => setAmount(e.target.value)}
           required
           placeholder="0.00"
-          className="w-full px-4 py-3 text-sm border border-zinc-800 rounded-xl bg-zinc-900/80 text-white placeholder:text-zinc-600 focus:outline-none focus:ring-1 focus:ring-zinc-600 focus:border-zinc-600 transition-all duration-150 font-mono tabular-nums"
+          className="w-full px-4 py-3 text-sm border border-slate-700 rounded-xl bg-slate-800 text-slate-100 placeholder:text-slate-600 focus:outline-none focus:ring-1 focus:ring-slate-600 focus:border-slate-600 transition-all tabular-nums"
         />
       </div>
 
@@ -160,16 +147,16 @@ function ExpenseForm({ onSubmit, isSubmitting }) {
         <button
           type="button"
           onClick={() => { setDescription(''); setAmount('') }}
-          className="min-h-[44px] px-4 py-2 text-sm font-bold rounded-xl border border-zinc-700 bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200 transition active:scale-[0.98]"
+          className="min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl border border-slate-700 bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-200 transition active:scale-[0.98]"
         >Clear</button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex-1 min-h-[44px] px-4 py-2 text-sm font-black rounded-xl bg-white text-zinc-900 hover:bg-zinc-100 disabled:opacity-30 active:scale-[0.98] transition shadow-lg shadow-white/5"
+          className="flex-1 min-h-[44px] px-4 py-2 text-sm font-semibold rounded-xl bg-red-500 text-white hover:bg-red-400 disabled:opacity-30 active:scale-[0.98] transition"
         >
           {isSubmitting ? (
-            <span className="flex items-center justify-center gap-2 font-mono">
-              <span className="h-3.5 w-3.5 rounded-full border-2 border-zinc-400 border-t-zinc-700 animate-spin" />
+            <span className="flex items-center justify-center gap-2">
+              <span className="h-3.5 w-3.5 rounded-full border-2 border-red-200/40 border-t-white animate-spin" />
               Saving…
             </span>
           ) : 'Record Expense'}
@@ -185,32 +172,23 @@ function AddExpenseSheet({ onSubmit, isSubmitting, onClose }) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end lg:hidden">
       <div
-        className="absolute inset-0"
-        style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)' }}
+        className="absolute inset-0 bg-black/70"
         onClick={onClose}
       />
-      <div
-        className="relative border-t border-zinc-800 rounded-t-2xl shadow-2xl max-h-[90vh] overflow-y-auto p-5 pb-16"
-        style={{ background: 'linear-gradient(180deg, #141418 0%, #0f0f13 100%)' }}
-      >
+      <div className="relative bg-slate-900 border-t border-slate-800 rounded-t-2xl shadow-2xl max-h-[90vh] overflow-y-auto p-5 pb-16">
         {/* Handle */}
         <div className="flex justify-center pb-4">
-          <div className="w-10 h-1 rounded-full bg-zinc-700" />
+          <div className="w-10 h-1 rounded-full bg-slate-700" />
         </div>
 
         <div className="flex items-start justify-between mb-5">
           <div>
-            <p className="text-[10px] font-semibold tracking-[0.25em] uppercase text-zinc-600 mb-1">New Entry</p>
-            <h2
-              className="text-lg font-black text-white tracking-tight"
-              style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-            >
-              Record Expense
-            </h2>
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-slate-500 mb-1">New Entry</p>
+            <h2 className="text-lg font-semibold text-slate-100">Record Expense</h2>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 flex items-center justify-center rounded-lg border border-zinc-800 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-300 transition text-xs"
+            className="h-8 w-8 flex items-center justify-center rounded-lg border border-slate-700 text-slate-500 hover:bg-slate-800 hover:text-slate-300 transition text-xs"
           >✕</button>
         </div>
 
@@ -231,19 +209,13 @@ function AddExpenseSheet({ onSubmit, isSubmitting, onClose }) {
 
 function ExpenseCard({ exp, reversal, isVoided, onVoid }) {
   return (
-    <li
-      className={`rounded-2xl border overflow-hidden transition-opacity ${isVoided ? 'opacity-50 border-zinc-800/50' : 'border-zinc-800'
-        }`}
-      style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}
-    >
-      {/* Top accent */}
-      <div className={`h-[2px] ${isVoided ? 'bg-red-500/40' : 'bg-zinc-700'}`} />
+    <li className={`bg-slate-900 border rounded-xl overflow-hidden transition-opacity ${isVoided ? 'opacity-50 border-slate-800/50' : 'border-slate-800'}`}>
+      <div className={`h-[2px] ${isVoided ? 'bg-red-500/30' : 'bg-slate-700'}`} />
 
       <div className="p-4 space-y-3">
         {/* Description + status */}
         <div className="flex items-start justify-between gap-2">
-          <p className={`font-semibold text-sm flex-1 min-w-0 leading-snug ${isVoided ? 'line-through text-zinc-600' : 'text-zinc-100'
-            }`}>
+          <p className={`font-semibold text-sm flex-1 min-w-0 leading-snug ${isVoided ? 'line-through text-slate-600' : 'text-slate-100'}`}>
             {exp.description ?? exp.productName ?? '—'}
           </p>
           <StatusBadge voided={isVoided} />
@@ -252,13 +224,10 @@ function ExpenseCard({ exp, reversal, isVoided, onVoid }) {
         {/* Time + amount */}
         <div className="flex items-end justify-between">
           <div>
-            <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-600 mb-1">Time</p>
-            <p className="text-xs text-zinc-400 font-mono">{formatTime(exp.createdAt)}</p>
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-slate-600 mb-1">Time</p>
+            <p className="text-xs text-slate-400">{formatTime(exp.createdAt)}</p>
           </div>
-          <p
-            className={`text-xl font-black tabular-nums ${isVoided ? 'line-through text-zinc-600' : 'text-white'}`}
-            style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-          >
+          <p className={`text-xl font-bold tabular-nums ${isVoided ? 'line-through text-slate-600' : 'text-red-400'}`}>
             {peso(exp.amount)}
           </p>
         </div>
@@ -266,17 +235,17 @@ function ExpenseCard({ exp, reversal, isVoided, onVoid }) {
         {/* Reversal note */}
         {isVoided && reversal && (
           <div className="rounded-lg border border-red-900/40 bg-red-950/20 px-3 py-2 flex items-center justify-between">
-            <span className="text-[11px] text-red-400 font-mono">↳ Voided at {formatTime(reversal.createdAt)}</span>
-            <span className="text-[10px] text-red-500 font-bold tracking-wide uppercase">Reversed</span>
+            <span className="text-[11px] text-red-400">↳ Voided at {formatTime(reversal.createdAt)}</span>
+            <span className="text-[10px] text-red-500 font-bold uppercase tracking-wide">Reversed</span>
           </div>
         )}
 
         {/* Void action */}
         {!isVoided && (
-          <div className="pt-1 border-t border-zinc-800/60">
+          <div className="pt-1 border-t border-slate-800">
             <button
               onClick={() => onVoid(exp)}
-              className="w-full min-h-[40px] px-4 py-2 text-xs font-black tracking-wide text-red-400 rounded-xl border border-red-900/40 bg-red-950/20 hover:bg-red-950/40 hover:border-red-800/50 active:scale-[0.98] transition uppercase"
+              className="w-full min-h-[40px] px-4 py-2 text-xs font-semibold text-red-400 rounded-xl border border-red-900/40 bg-red-950/20 hover:bg-red-950/40 active:scale-[0.98] transition uppercase tracking-wide"
             >
               Void Expense
             </button>
@@ -291,48 +260,20 @@ function ExpenseCard({ exp, reversal, isVoided, onVoid }) {
 
 function SummaryCard({ group }) {
   return (
-    <li
-      className="rounded-2xl border border-zinc-800 overflow-hidden"
-      style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}
-    >
-      <div className="h-[2px] bg-zinc-700" />
+    <li className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div className="h-[2px] bg-slate-700" />
       <div className="p-4 flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-[10px] font-semibold tracking-widest uppercase text-zinc-600 mb-1 font-mono">{group.date}</p>
-          <p className="font-semibold text-sm text-zinc-100 truncate">{group.description}</p>
-          <p className="text-[11px] text-zinc-600 font-mono mt-1">{group.count} {group.count === 1 ? 'entry' : 'entries'}</p>
+          <p className="text-[10px] font-semibold tracking-widest uppercase text-slate-600 mb-1">{group.date}</p>
+          <p className="font-semibold text-sm text-slate-100 truncate">{group.description}</p>
+          <p className="text-[11px] text-slate-600 mt-1">{group.count} {group.count === 1 ? 'entry' : 'entries'}</p>
         </div>
-        <p
-          className={`text-xl font-black tabular-nums flex-none ${group.totalAmount < 0 ? 'text-red-400' : 'text-white'}`}
-          style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-        >
+        <p className={`text-xl font-bold tabular-nums flex-none ${group.totalAmount < 0 ? 'text-red-400' : 'text-slate-100'}`}>
           {peso(group.totalAmount)}
         </p>
       </div>
     </li>
   )
-}
-
-// ─── Desktop Table Styles ──────────────────────────────────────────────────────
-
-const th = {
-  padding: '10px 16px',
-  borderBottom: '1px solid rgba(39,39,42,0.8)',
-  background: 'rgba(9,9,11,0.6)',
-  color: '#52525b',
-  textAlign: 'left',
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: '0.15em',
-  textTransform: 'uppercase',
-  fontFamily: '"DM Mono", "IBM Plex Mono", monospace',
-}
-const td = {
-  padding: '12px 16px',
-  borderBottom: '1px solid rgba(39,39,42,0.5)',
-  color: '#a1a1aa',
-  fontSize: 13,
-  fontFamily: '"DM Mono", "IBM Plex Mono", monospace',
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
@@ -344,6 +285,7 @@ export default function ExpensesPage() {
   const [view, setView] = useState('detailed')
   const [voidTarget, setVoidTarget] = useState(null)
   const [showSheet, setShowSheet] = useState(false)
+  const [categoryFilter, setCategoryFilter] = useState('All')
 
   function showToast(message, type = 'success') {
     setToast({ message, type })
@@ -380,15 +322,32 @@ export default function ExpensesPage() {
     }
   }
 
+  // ── Derived values ──────────────────────────────────────────────────────────
+
   const stats = useMemo(() => {
     const today = localToday()
+    // Week start (Sunday)
+    const now = new Date()
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay())
+    weekStart.setHours(0, 0, 0, 0)
+    // Month start
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0)
+
+    const activeExpenses = expenses.filter(e => (e.type ?? 'expense') === 'expense')
+
     return {
       total: expenses.reduce((s, e) => s + safeNumber(e.amount), 0),
-      todayTotal: expenses
+      todayTotal: activeExpenses
         .filter(e => getDateKey(e.createdAt) === today)
         .reduce((s, e) => s + safeNumber(e.amount), 0),
-      unitsPurchased: expenses
-        .filter(e => (e.type ?? 'expense') === 'expense')
+      weekTotal: activeExpenses
+        .filter(e => new Date(e.createdAt) >= weekStart)
+        .reduce((s, e) => s + safeNumber(e.amount), 0),
+      monthTotal: activeExpenses
+        .filter(e => new Date(e.createdAt) >= monthStart)
+        .reduce((s, e) => s + safeNumber(e.amount), 0),
+      unitsPurchased: activeExpenses
         .reduce((s, e) => s + safeNumber(e.quantity), 0),
     }
   }, [expenses])
@@ -417,44 +376,35 @@ export default function ExpensesPage() {
   }, [expenses])
 
   const displayExpenses = useMemo(() => expenses.filter(e => (e.type ?? 'expense') !== 'reversal'), [expenses])
-  const logPagination = usePagination(displayExpenses)
+
+  // Category filter chips — derived from real descriptions
+  const FILTER_CHIPS = ['All', 'Supplies', 'Utilities', 'Transport', 'Food', 'Other']
+
+  const filteredExpenses = useMemo(() => {
+    if (categoryFilter === 'All') return displayExpenses
+    return displayExpenses.filter(e => {
+      const desc = (e.description ?? '').toLowerCase()
+      return desc.includes(categoryFilter.toLowerCase())
+    })
+  }, [displayExpenses, categoryFilter])
+
+  const logPagination = usePagination(filteredExpenses)
   const summaryPagination = usePagination(summaryGroups)
 
   return (
-    <div className="min-h-screen" style={{ background: '#0c0c0f' }}>
+    <div className="min-h-screen bg-slate-950">
+      <div className="mx-auto max-w-screen-sm px-4 py-5 pb-28 space-y-5 lg:max-w-screen-lg">
 
-      {/* Grid background */}
-      <div
-        className="fixed inset-0 pointer-events-none"
-        style={{
-          backgroundImage: `
-            linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px)
-          `,
-          backgroundSize: '48px 48px',
-        }}
-      />
-
-      <div className="relative mx-auto max-w-screen-sm px-4 py-6 pb-28 space-y-6 lg:max-w-screen-lg">
-
-        {/* ── Page Header ── */}
+        {/* ── Header ── */}
         <div className="flex items-start justify-between">
           <div>
-            <p className="text-[10px] font-semibold tracking-[0.25em] uppercase text-zinc-600 mb-1">
-              Finance
-            </p>
-            <h1
-              className="text-2xl font-black text-white tracking-tight"
-              style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-            >
-              Expenses
-            </h1>
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-slate-500 mb-0.5">Finance</p>
+            <h1 className="text-lg font-semibold text-slate-100 tracking-tight">Expenses</h1>
           </div>
-
           {/* Desktop: Add Expense button */}
           <button
             onClick={() => setShowSheet(true)}
-            className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-700 bg-zinc-800 text-white text-xs font-black tracking-wide hover:bg-zinc-700 hover:border-zinc-600 active:scale-[0.97] transition-all duration-150"
+            className="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-red-500 text-white text-xs font-semibold hover:bg-red-400 active:scale-[0.97] transition-all"
           >
             <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
               <path d="M8 3v10M3 8h10" />
@@ -463,87 +413,69 @@ export default function ExpensesPage() {
           </button>
         </div>
 
-        {/* ── Stats Cards ── */}
-        <div>
-          <div className="flex items-center gap-3 mb-3">
-            <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-zinc-500">Overview</span>
-            <div className="flex-1 h-px bg-zinc-800" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 p-5 flex flex-col gap-3">
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-zinc-600" />
-              <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-zinc-500">Net Total</p>
-              <p
-                className={`text-2xl font-bold tabular-nums tracking-tight font-mono ${stats.total < 0 ? 'text-red-400' : 'text-white'}`}
-                style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-              >
-                {peso(stats.total)}
+        {/* ── Expense Summary (Today / Week / Month) ── */}
+        <div className="grid grid-cols-3 gap-3">
+          {[
+            { label: "Today",      value: stats.todayTotal  },
+            { label: "This Week",  value: stats.weekTotal   },
+            { label: "This Month", value: stats.monthTotal  },
+          ].map(({ label, value }) => (
+            <div key={label} className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col gap-1">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-slate-500 leading-tight">{label}</p>
+              <p className="text-lg font-bold tabular-nums text-red-400 leading-tight">
+                {peso(value)}
               </p>
             </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-amber-900/40 bg-zinc-900 p-5 flex flex-col gap-3">
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-amber-400" />
-              <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-zinc-500">Today's Total</p>
-              <p
-                className={`text-2xl font-bold tabular-nums tracking-tight font-mono ${stats.todayTotal < 0 ? 'text-red-400' : 'text-amber-400'}`}
-                style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-              >
-                {peso(stats.todayTotal)}
-              </p>
-            </div>
-
-            <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 p-5 flex flex-col gap-3">
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-zinc-600" />
-              <p className="text-[10px] font-semibold tracking-[0.18em] uppercase text-zinc-500">Units Purchased</p>
-              <p
-                className="text-2xl font-bold tabular-nums tracking-tight text-white font-mono"
-                style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-              >
-                {stats.unitsPurchased}
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
 
         {/* ── Desktop: Record Expense Form ── */}
-        <section
-          className="hidden sm:block rounded-2xl border border-zinc-800 overflow-hidden"
-          style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}
-        >
-          <div className="px-5 py-4 border-b border-zinc-800/70">
-            <p className="text-[10px] font-semibold tracking-[0.25em] uppercase text-zinc-600 mb-1">New Entry</p>
-            <h2
-              className="text-base font-black text-white tracking-tight"
-              style={{ fontFamily: '"DM Mono", "IBM Plex Mono", monospace' }}
-            >
-              Record Expense
-            </h2>
+        <section className="hidden sm:block bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-slate-800">
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-slate-500 mb-0.5">New Entry</p>
+            <h2 className="text-base font-semibold text-slate-100">Record Expense</h2>
           </div>
           <div className="p-5">
             <ExpenseForm onSubmit={handleSubmit} isSubmitting={isSubmitting} />
           </div>
         </section>
 
-        {/* ── Ledger Header + Toggle ── */}
+        {/* ── Category Filter Chips ── */}
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {FILTER_CHIPS.map(chip => (
+            <button
+              key={chip}
+              onClick={() => setCategoryFilter(chip)}
+              className={[
+                'flex-none px-3 py-1 rounded-full text-xs font-semibold transition-colors whitespace-nowrap',
+                categoryFilter === chip
+                  ? 'bg-red-500 text-white'
+                  : 'bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-slate-300',
+              ].join(' ')}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+
+        {/* ── Ledger Header + View Toggle ── */}
         <div>
           <div className="flex items-center gap-3 mb-4">
-            <span className="text-[10px] font-semibold tracking-[0.2em] uppercase text-zinc-500">Ledger</span>
-            <div className="flex-1 h-px bg-zinc-800" />
-            {/* View toggle */}
-            <div className="flex items-center gap-1 p-1 rounded-xl border border-zinc-800 bg-zinc-900/60">
+            <span className="text-[10px] font-semibold tracking-widest uppercase text-slate-500">Ledger</span>
+            <div className="flex-1 h-px bg-slate-800" />
+            <div className="flex items-center gap-1 p-1 rounded-xl border border-slate-800 bg-slate-900">
               {[
                 { key: 'detailed', label: 'Log' },
-                { key: 'summary', label: 'Summary' },
+                { key: 'summary',  label: 'Summary' },
               ].map(({ key, label }) => (
                 <button
                   key={key}
                   onClick={() => setView(key)}
                   className={[
-                    'px-3 py-1.5 rounded-lg text-[11px] font-black tracking-wide transition-all duration-150',
+                    'px-3 py-1.5 rounded-lg text-[11px] font-semibold tracking-wide transition-all duration-150',
                     view === key
-                      ? 'bg-white text-zinc-900 shadow'
-                      : 'text-zinc-500 hover:text-zinc-300',
+                      ? 'bg-slate-100 text-slate-900 shadow'
+                      : 'text-slate-500 hover:text-slate-300',
                   ].join(' ')}
                 >{label}</button>
               ))}
@@ -555,10 +487,10 @@ export default function ExpensesPage() {
             expenses.length === 0
               ? (
                 <div className="py-20 flex flex-col items-center gap-3">
-                  <div className="h-12 w-12 rounded-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+                  <div className="h-12 w-12 rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-center">
                     <span className="text-xl">📋</span>
                   </div>
-                  <p className="text-xs text-zinc-600 font-mono">// No expenses recorded yet.</p>
+                  <p className="text-xs text-slate-600">No expenses recorded yet.</p>
                 </div>
               ) : (
                 <>
@@ -579,23 +511,20 @@ export default function ExpensesPage() {
                     })}
                   </ul>
 
-                  <div className="lg:hidden mt-3 rounded-2xl border border-zinc-800 overflow-hidden" style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}>
+                  <div className="lg:hidden mt-3 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
                     <Pagination {...logPagination} />
                   </div>
 
                   {/* Desktop table */}
-                  <div
-                    className="hidden lg:block overflow-x-auto rounded-2xl border border-zinc-800 overflow-hidden"
-                    style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}
-                  >
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <div className="hidden lg:block bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                    <table className="w-full text-sm border-collapse">
                       <thead>
-                        <tr>
-                          <th style={th}>Time</th>
-                          <th style={th}>Description</th>
-                          <th style={{ ...th, textAlign: 'right' }}>Amount</th>
-                          <th style={th}>Status</th>
-                          <th style={{ ...th, textAlign: 'center' }}>Action</th>
+                        <tr className="border-b border-slate-800">
+                          <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-500">Time</th>
+                          <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-500">Description</th>
+                          <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-500">Amount</th>
+                          <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-500">Status</th>
+                          <th className="px-4 py-3 text-center text-[10px] font-semibold uppercase tracking-widest text-slate-500">Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -605,57 +534,23 @@ export default function ExpensesPage() {
                           return (
                             <Fragment key={exp.id}>
                               <tr
-                                style={{
-                                  background: 'transparent',
-                                  opacity: isVoided ? 0.45 : 1,
-                                  transition: 'background 0.15s',
-                                }}
-                                onMouseEnter={e => { if (!isVoided) e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}
-                                onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                                className={`border-b border-slate-800 hover:bg-slate-800/40 transition-colors ${isVoided ? 'opacity-40' : ''}`}
                               >
-                                <td style={{ ...td, color: '#52525b', fontSize: 11 }}>{formatTime(exp.createdAt)}</td>
-                                <td style={{
-                                  ...td,
-                                  textDecoration: isVoided ? 'line-through' : 'none',
-                                  color: isVoided ? '#3f3f46' : '#e4e4e7',
-                                  fontWeight: 600,
-                                }}>
+                                <td className="px-4 py-3 text-[11px] text-slate-500">{formatTime(exp.createdAt)}</td>
+                                <td className={`px-4 py-3 font-medium text-sm ${isVoided ? 'line-through text-slate-600' : 'text-slate-100'}`}>
                                   {exp.description ?? exp.productName ?? '—'}
                                 </td>
-                                <td style={{
-                                  ...td,
-                                  textAlign: 'right',
-                                  fontWeight: 800,
-                                  fontSize: 14,
-                                  textDecoration: isVoided ? 'line-through' : 'none',
-                                  color: isVoided ? '#3f3f46' : '#ffffff',
-                                }}>
+                                <td className={`px-4 py-3 text-right font-bold tabular-nums ${isVoided ? 'line-through text-slate-600' : 'text-red-400'}`}>
                                   {peso(exp.amount)}
                                 </td>
-                                <td style={{ ...td }}>
-                                  {isVoided
-                                    ? <span style={{ background: 'rgba(248,113,113,0.08)', color: '#f87171', fontSize: 10, padding: '3px 8px', borderRadius: 6, fontWeight: 800, letterSpacing: '0.1em', border: '1px solid rgba(248,113,113,0.2)', textTransform: 'uppercase' }}>Voided</span>
-                                    : <span style={{ background: 'rgba(52,211,153,0.08)', color: '#34d399', fontSize: 10, padding: '3px 8px', borderRadius: 6, fontWeight: 800, letterSpacing: '0.1em', border: '1px solid rgba(52,211,153,0.2)', textTransform: 'uppercase' }}>Active</span>
-                                  }
+                                <td className="px-4 py-3">
+                                  <StatusBadge voided={isVoided} />
                                 </td>
-                                <td style={{ ...td, textAlign: 'center' }}>
+                                <td className="px-4 py-3 text-center">
                                   {!isVoided && (
                                     <button
                                       onClick={() => setVoidTarget(exp)}
-                                      style={{
-                                        background: 'rgba(239,68,68,0.08)',
-                                        border: '1px solid rgba(239,68,68,0.2)',
-                                        cursor: 'pointer',
-                                        color: '#f87171',
-                                        fontSize: 10,
-                                        fontWeight: 800,
-                                        letterSpacing: '0.12em',
-                                        textTransform: 'uppercase',
-                                        padding: '4px 10px',
-                                        borderRadius: 6,
-                                        fontFamily: '"DM Mono", "IBM Plex Mono", monospace',
-                                        transition: 'all 0.15s',
-                                      }}
+                                      className="inline-flex items-center px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wide text-red-400 bg-red-500/10 border border-red-500/20 rounded-lg hover:bg-red-500/20 active:scale-95 transition-all"
                                     >
                                       Void
                                     </button>
@@ -663,13 +558,9 @@ export default function ExpensesPage() {
                                 </td>
                               </tr>
                               {isVoided && reversal && (
-                                <tr key={`${exp.id}-reversal`}>
-                                  <td style={{ ...td, paddingLeft: 28, color: '#3f3f46', fontSize: 11, borderBottom: '1px solid rgba(39,39,42,0.8)' }}>
-                                    ↳ {formatTime(reversal.createdAt)}
-                                  </td>
-                                  <td colSpan={4} style={{ ...td, color: '#3f3f46', fontSize: 11, borderBottom: '1px solid rgba(39,39,42,0.8)' }}>
-                                    Reversal entry created
-                                  </td>
+                                <tr key={`${exp.id}-reversal`} className="border-b border-slate-800">
+                                  <td className="px-4 py-2 pl-8 text-[11px] text-slate-700">↳ {formatTime(reversal.createdAt)}</td>
+                                  <td colSpan={4} className="px-4 py-2 text-[11px] text-slate-700">Reversal entry created</td>
                                 </tr>
                               )}
                             </Fragment>
@@ -677,7 +568,7 @@ export default function ExpensesPage() {
                         })}
                       </tbody>
                     </table>
-                    <div className="border-t border-zinc-800/60">
+                    <div className="border-t border-slate-800">
                       <Pagination {...logPagination} />
                     </div>
                   </div>
@@ -690,10 +581,10 @@ export default function ExpensesPage() {
             summaryGroups.length === 0
               ? (
                 <div className="py-20 flex flex-col items-center gap-3">
-                  <div className="h-12 w-12 rounded-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center">
+                  <div className="h-12 w-12 rounded-xl border border-slate-800 bg-slate-900 flex items-center justify-center">
                     <span className="text-xl">📊</span>
                   </div>
-                  <p className="text-xs text-zinc-600 font-mono">// No expenses recorded yet.</p>
+                  <p className="text-xs text-slate-600">No expenses recorded yet.</p>
                 </div>
               ) : (
                 <>
@@ -704,43 +595,38 @@ export default function ExpensesPage() {
                     ))}
                   </ul>
 
-                  <div className="lg:hidden mt-3 rounded-2xl border border-zinc-800 overflow-hidden" style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}>
+                  <div className="lg:hidden mt-3 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
                     <Pagination {...summaryPagination} />
                   </div>
 
                   {/* Desktop table */}
-                  <div
-                    className="hidden lg:block overflow-x-auto rounded-2xl border border-zinc-800 overflow-hidden"
-                    style={{ background: 'linear-gradient(145deg, #141418, #111115)' }}
-                  >
-                    <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <div className="hidden lg:block bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                    <table className="w-full text-sm border-collapse">
                       <thead>
-                        <tr>
-                          <th style={th}>Date</th>
-                          <th style={th}>Description</th>
-                          <th style={{ ...th, textAlign: 'right' }}>Entries</th>
-                          <th style={{ ...th, textAlign: 'right' }}>Net Amount</th>
+                        <tr className="border-b border-slate-800">
+                          <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-500">Date</th>
+                          <th className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-widest text-slate-500">Description</th>
+                          <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-500">Entries</th>
+                          <th className="px-4 py-3 text-right text-[10px] font-semibold uppercase tracking-widest text-slate-500">Net Amount</th>
                         </tr>
                       </thead>
                       <tbody>
                         {summaryPagination.page.map(g => (
                           <tr
                             key={`${g.date}||${g.description}`}
-                            style={{ background: 'transparent', transition: 'background 0.15s' }}
-                            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)' }}
-                            onMouseLeave={e => { e.currentTarget.style.background = 'transparent' }}
+                            className="border-b border-slate-800 hover:bg-slate-800/40 transition-colors"
                           >
-                            <td style={{ ...td, color: '#52525b', fontSize: 11 }}>{g.date}</td>
-                            <td style={{ ...td, color: '#e4e4e7', fontWeight: 600 }}>{g.description}</td>
-                            <td style={{ ...td, textAlign: 'right', color: '#52525b' }}>{g.count}</td>
-                            <td style={{ ...td, textAlign: 'right', fontWeight: 800, fontSize: 14, color: g.totalAmount < 0 ? '#f87171' : '#ffffff' }}>
+                            <td className="px-4 py-3 text-[11px] text-slate-500">{g.date}</td>
+                            <td className="px-4 py-3 font-medium text-slate-100">{g.description}</td>
+                            <td className="px-4 py-3 text-right text-slate-500 tabular-nums">{g.count}</td>
+                            <td className={`px-4 py-3 text-right font-bold tabular-nums ${g.totalAmount < 0 ? 'text-red-400' : 'text-slate-100'}`}>
                               {peso(g.totalAmount)}
                             </td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
-                    <div className="border-t border-zinc-800/60">
+                    <div className="border-t border-slate-800">
                       <Pagination {...summaryPagination} />
                     </div>
                   </div>
@@ -769,7 +655,7 @@ export default function ExpensesPage() {
         {/* ── Mobile FAB ── */}
         <button
           onClick={() => setShowSheet(true)}
-          className="lg:hidden fixed bottom-20 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full border border-zinc-700 bg-zinc-800 text-white shadow-2xl hover:bg-zinc-700 active:scale-95 transition-all duration-150"
+          className="lg:hidden fixed bottom-24 right-6 z-40 flex items-center justify-center w-14 h-14 rounded-full bg-red-500 text-white shadow-2xl hover:bg-red-400 active:scale-95 transition-all"
           aria-label="Add Expense"
         >
           <span className="text-2xl leading-none font-light">+</span>
@@ -780,13 +666,12 @@ export default function ExpensesPage() {
           <div
             className={[
               'fixed bottom-6 left-1/2 -translate-x-1/2 z-[9999]',
-              'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-sm font-bold border',
+              'flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-2xl text-sm font-semibold border',
               'lg:left-auto lg:right-6 lg:translate-x-0 lg:bottom-8',
               toast.type === 'error'
-                ? 'bg-red-950/90 border-red-800/60 text-red-300 shadow-red-900/40'
-                : 'bg-emerald-950/90 border-emerald-800/60 text-emerald-300 shadow-emerald-900/40',
+                ? 'bg-red-950/90 border-red-800/60 text-red-300'
+                : 'bg-green-950/90 border-green-800/60 text-green-300',
             ].join(' ')}
-            style={{ backdropFilter: 'blur(16px)' }}
           >
             <span>{toast.type === 'error' ? '⚠' : '✓'}</span>
             {toast.message}

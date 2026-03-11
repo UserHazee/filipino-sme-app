@@ -201,33 +201,402 @@ export default function DailyReportPage() {
     }
   }, [sales, expenses, startDate, endDate])
 
-  // ── Export / Print (unchanged) ────────────────────────────────────────────
-  function exportCsv() {
-    const lines = []
-    lines.push('SUMMARY')
-    lines.push(`Date Range,${startDate} to ${endDate}`)
-    lines.push(`Revenue,${safeNumber(kpi.revenue).toFixed(2)}`)
-    lines.push(`Expenses,${safeNumber(kpi.expenses).toFixed(2)}`)
-    lines.push(`Profit,${safeNumber(kpi.profit).toFixed(2)}`)
-    lines.push(`Transactions,${kpi.transactions}`)
-    lines.push('')
-    lines.push('SALES')
-    lines.push('Date,Product,Quantity,Total')
-    for (const s of todaySales) {
-      lines.push(`${s.createdAt ? new Date(s.createdAt).toLocaleString() : '—'},${s.productName ?? ''},${safeNumber(s.quantity)},${safeNumber(s.total).toFixed(2)}`)
+  // ── Export XLSX (styled via ExcelJS) ─────────────────────────────────────
+  async function exportXlsx() {
+    // Load ExcelJS from CDN on first use
+    if (!window.ExcelJS) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script')
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js'
+        s.onload = resolve; s.onerror = reject
+        document.head.appendChild(s)
+      })
     }
-    lines.push('')
-    lines.push('EXPENSES')
-    lines.push('Date,Description,Amount')
-    for (const e of displayExpenses.filter(e => !e.voided)) {
-      lines.push(`${e.createdAt ? new Date(e.createdAt).toLocaleString() : '—'},"${e.description ?? e.productName ?? ''}",${safeNumber(e.amount).toFixed(2)}`)
+    const EJS = window.ExcelJS
+
+    // ── Palette ───────────────────────────────────────────────────────────────
+    const C = {
+      darkBg: '0C0C0F', cardBg: '141418', rowAlt: '1A1A1F', rowLight: '111115',
+      white: 'FFFFFF', zinc500: '71717A', zinc400: 'A1A1AA', zinc300: 'D4D4D8',
+      sky: '38BDF8', emerald: '34D399', amber: 'F59E0B', red: 'F87171',
+      indigo: '818CF8', voidBg: '2D0A0A',
     }
-    const csv = lines.join('\n')
-    const blob = new Blob([csv], { type: 'text/csv' })
+    const PESO = '#,##0.00'
+    const INT = '#,##0'
+
+    // ── Style factories ───────────────────────────────────────────────────────
+    const fnt = (color, size = 10, bold = false, italic = false) =>
+      ({ name: 'Calibri', color: { argb: 'FF' + color }, size, bold, italic })
+
+    const fg = (hex) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + hex } })
+
+    const aln = (h = 'left', v = 'middle', wrap = false) =>
+      ({ horizontal: h, vertical: v, wrapText: wrap })
+
+    const bdr = (color = '2A2A2E', style = 'thin') => {
+      const s = { style, color: { argb: 'FF' + color } }
+      return { top: s, left: s, bottom: s, right: s }
+    }
+    const bdrBottom = (color = '222226') => {
+      const s = { style: 'thin', color: { argb: 'FF' + color } }
+      const n = { style: 'thin', color: { argb: 'FF000000' }, ...{ style: 'none' } }
+      return { bottom: s }
+    }
+    const bdrThickTop = (color) => ({
+      top: { style: 'medium', color: { argb: 'FF' + color } }
+    })
+    const bdrAccentLeft = (color) => ({
+      left: { style: 'medium', color: { argb: 'FF' + color } }
+    })
+
+    const applyCell = (cell, opts = {}) => {
+      if (opts.font) cell.font = opts.font
+      if (opts.fill) cell.fill = opts.fill
+      if (opts.align) cell.alignment = opts.align
+      if (opts.border) cell.border = opts.border
+      if (opts.numfmt) cell.numFmt = opts.numfmt
+      if (opts.value !== undefined) cell.value = opts.value
+    }
+
+    // Paint every cell in a row with a background fill
+    const paintRow = (ws, rowNum, ncols, bgHex, height = 16) => {
+      const row = ws.getRow(rowNum)
+      row.height = height
+      for (let c = 1; c <= ncols; c++) {
+        ws.getRow(rowNum).getCell(c).fill = fg(bgHex)
+      }
+    }
+
+    // Section title row (bold colored text, accent left border, dark bg)
+    const sectionTitle = (ws, rowNum, text, ncols, accent) => {
+      paintRow(ws, rowNum, ncols, C.cardBg, 22)
+      const cell = ws.getRow(rowNum).getCell(1)
+      cell.value = '  ' + text
+      cell.font = fnt(accent, 11, true)
+      cell.alignment = aln('left', 'middle')
+      cell.border = bdrAccentLeft(accent)
+    }
+
+    // Column header row (uppercase muted labels, thick colored bottom border)
+    const tableHeader = (ws, rowNum, labels, ncols, accent) => {
+      paintRow(ws, rowNum, ncols, C.cardBg, 18)
+      labels.forEach((lbl, i) => {
+        const cell = ws.getRow(rowNum).getCell(i + 1)
+        cell.value = lbl
+        cell.font = fnt(C.zinc400, 9, true)
+        cell.alignment = aln(i > 0 ? 'right' : 'left', 'middle')
+        cell.border = { bottom: { style: 'medium', color: { argb: 'FF' + accent } } }
+      })
+    }
+
+    // Standard data row
+    const dataRow = (ws, rowNum, values, ncols, opts = {}) => {
+      const { alt = false, numfmts = {}, colors = {}, height = 16 } = opts
+      paintRow(ws, rowNum, ncols, alt ? C.rowAlt : C.rowLight, height)
+      const row = ws.getRow(rowNum)
+      values.forEach((val, i) => {
+        const cell = row.getCell(i + 1)
+        cell.value = val
+        cell.font = fnt(colors[i + 1] ?? C.zinc300, 10)
+        cell.alignment = aln(i > 0 ? 'right' : 'left', 'middle')
+        cell.border = bdrBottom()
+        if (numfmts[i + 1]) cell.numFmt = numfmts[i + 1]
+      })
+    }
+
+    // Subtotal / total row
+    const totalRow = (ws, rowNum, values, ncols, accent, height = 18) => {
+      paintRow(ws, rowNum, ncols, C.cardBg, height)
+      const row = ws.getRow(rowNum)
+      values.forEach((val, i) => {
+        const cell = row.getCell(i + 1)
+        cell.value = val
+        cell.font = fnt(C.white, 10, true)
+        cell.alignment = aln(i > 0 ? 'right' : 'left', 'middle')
+        cell.border = bdrThickTop(accent)
+        if (typeof val === 'number') cell.numFmt = PESO
+      })
+    }
+
+    const spacer = (ws, rowNum, ncols) => paintRow(ws, rowNum, ncols, C.darkBg, 8)
+
+    // ── Helpers ───────────────────────────────────────────────────────────────
+    const fmtD = (iso) => iso ? new Date(iso).toLocaleDateString('en-PH', { year: 'numeric', month: '2-digit', day: '2-digit' }) : ''
+    const fmtT = (iso) => iso ? new Date(iso).toLocaleTimeString('en-PH', { hour: '2-digit', minute: '2-digit' }) : ''
+    const n = (v) => safeNumber(v)
+    const activeExpenses = displayExpenses.filter(e => !e.voided)
+    const voidedExpenses = displayExpenses.filter(e => e.voided)
+    const dateLabel = startDate === endDate ? fmtDateLabel(startDate) : `${startDate}  –  ${endDate}`
+
+    const wb = new EJS.Workbook()
+    wb.creator = 'POS System'
+    wb.created = new Date()
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // SHEET 1 — SUMMARY
+    // ══════════════════════════════════════════════════════════════════════════
+    {
+      const ws = wb.addWorksheet('Summary', {
+        properties: { tabColor: { argb: 'FF' + C.sky } },
+        views: [{ showGridLines: false }],
+      })
+      ws.columns = [
+        { width: 26 }, { width: 20 }, { width: 28 }, { width: 16 }, { width: 16 }
+      ]
+      const NC = 5
+
+      // Cover
+      spacer(ws, 1, NC)
+      paintRow(ws, 2, NC, C.darkBg, 36)
+      ws.mergeCells('A2:E2')
+      applyCell(ws.getRow(2).getCell(1), {
+        value: 'FINANCIAL REPORT',
+        font: fnt(C.white, 20, true),
+        align: aln('left', 'middle'),
+        fill: fg(C.darkBg),
+      })
+      paintRow(ws, 3, NC, C.darkBg, 16)
+      ws.mergeCells('A3:E3')
+      applyCell(ws.getRow(3).getCell(1), {
+        value: `Period:  ${dateLabel}    ·    Generated: ${new Date().toLocaleString('en-PH')}`,
+        font: fnt(C.zinc500, 10, false, true),
+        align: aln('left', 'middle'),
+        fill: fg(C.darkBg),
+      })
+      spacer(ws, 4, NC)
+
+      // KPI cards (3 columns: Revenue, Expenses, Profit)
+      const kpiColors = [C.sky, C.amber, n(kpi.profit) >= 0 ? C.emerald : C.red]
+      const kpiVals = [n(kpi.revenue), n(kpi.expenses), n(kpi.profit)]
+      const kpiLabels = ['TOTAL REVENUE', 'TOTAL EXPENSES', 'NET PROFIT']
+      const kpiNotes = [
+        `${kpi.transactions} transaction${kpi.transactions !== 1 ? 's' : ''}`,
+        `${activeExpenses.length} active entr${activeExpenses.length !== 1 ? 'ies' : 'y'}`,
+        n(kpi.profit) >= 0 ? 'PROFITABLE ▲' : 'NET LOSS ▼',
+      ]
+
+      // Label row
+      paintRow(ws, 5, NC, C.darkBg, 14)
+      kpiLabels.forEach((lbl, i) => {
+        const cell = ws.getRow(5).getCell(i + 1)
+        cell.value = lbl
+        cell.font = fnt(kpiColors[i], 8, true)
+        cell.alignment = aln('left', 'middle')
+        cell.fill = fg(C.cardBg)
+        cell.border = { top: { style: 'thick', color: { argb: 'FF' + kpiColors[i] } } }
+      })
+      // Value row
+      paintRow(ws, 6, NC, C.cardBg, 28)
+      kpiVals.forEach((val, i) => {
+        const cell = ws.getRow(6).getCell(i + 1)
+        cell.value = val
+        cell.font = fnt(kpiColors[i], 16, true)
+        cell.alignment = aln('left', 'middle')
+        cell.numFmt = PESO
+      })
+      // Note row
+      paintRow(ws, 7, NC, C.cardBg, 14)
+      kpiNotes.forEach((note, i) => {
+        const cell = ws.getRow(7).getCell(i + 1)
+        cell.value = note
+        cell.font = fnt(C.zinc500, 8, false, true)
+        cell.alignment = aln('left', 'middle')
+      })
+
+      spacer(ws, 8, NC)
+
+      // Summary table
+      sectionTitle(ws, 9, 'PERIOD SUMMARY', NC, C.sky)
+      tableHeader(ws, 10, ['METRIC', 'AMOUNT (PHP)', 'NOTES', '', ''], NC, C.sky)
+      const summaryData = [
+        ['Total Revenue', n(kpi.revenue), `${kpi.transactions} transaction${kpi.transactions !== 1 ? 's' : ''}`],
+        ['Total Expenses', n(kpi.expenses), `${activeExpenses.length} active entr${activeExpenses.length !== 1 ? 'ies' : 'y'}`],
+        ['Net Profit', n(kpi.profit), n(kpi.profit) >= 0 ? 'PROFITABLE ▲' : 'NET LOSS ▼'],
+      ]
+      const profitColor = n(kpi.profit) >= 0 ? C.emerald : C.red
+      summaryData.forEach((row, ri) => {
+        dataRow(ws, 11 + ri, row, NC, {
+          alt: ri % 2 === 1,
+          numfmts: { 2: PESO },
+          colors: {
+            2: ri === 2 ? profitColor : C.zinc300,
+            3: ri === 2 ? profitColor : C.zinc500,
+          },
+        })
+      })
+      spacer(ws, 14, NC)
+
+      let nextRow = 15
+
+      // Void summary block
+      if (todayVoids.length > 0) {
+        sectionTitle(ws, nextRow, 'VOIDED TRANSACTIONS', NC, C.red)
+        tableHeader(ws, nextRow + 1, ['', 'VOID QTY', 'VOID REVENUE (PHP)', 'VOID PROFIT (PHP)', ''], NC, C.red)
+        paintRow(ws, nextRow + 2, NC, C.voidBg, 16)
+        [[2, voidKpi.quantity, INT], [3, n(voidKpi.revenue), PESO], [4, n(voidKpi.profit), PESO]].forEach(([ci, val, fmt]) => {
+          const cell = ws.getRow(nextRow + 2).getCell(ci)
+          cell.value = val
+          cell.font = fnt(C.red, 12, true)
+          cell.alignment = aln('right', 'middle')
+          cell.numFmt = fmt
+        })
+        spacer(ws, nextRow + 3, NC)
+        nextRow += 4
+      }
+
+      // Top products
+      if (top5.length > 0) {
+        sectionTitle(ws, nextRow, 'TOP PRODUCTS', NC, C.indigo)
+        tableHeader(ws, nextRow + 1, ['RANK', 'PRODUCT', 'QTY SOLD', 'REVENUE (PHP)', ''], NC, C.indigo)
+        const rankColors = [C.amber, C.zinc400, 'CD7F32']
+        top5.forEach((p, ri) => {
+          paintRow(ws, nextRow + 2 + ri, NC, ri % 2 === 1 ? C.rowAlt : C.rowLight, 16)
+          const row = ws.getRow(nextRow + 2 + ri)
+          const rColor = rankColors[ri] ?? C.zinc500
+          applyCell(row.getCell(1), { value: p.rank ?? ri + 1, font: fnt(rColor, 10, true), align: aln('center', 'middle') })
+          applyCell(row.getCell(2), { value: p.name, font: fnt(C.zinc300, 10), align: aln('left', 'middle') })
+          applyCell(row.getCell(3), { value: p.qty, font: fnt(C.zinc400, 10), align: aln('right', 'middle'), numfmt: INT })
+          applyCell(row.getCell(4), { value: n(p.revenue), font: fnt(C.white, 10, true), align: aln('right', 'middle'), numfmt: PESO })
+        })
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // SHEET 2 — SALES
+    // ══════════════════════════════════════════════════════════════════════════
+    {
+      const ws = wb.addWorksheet('Sales', {
+        properties: { tabColor: { argb: 'FF' + C.emerald } },
+        views: [{ showGridLines: false, state: 'frozen', ySplit: 6 }],
+      })
+      ws.columns = [
+        { width: 14 }, { width: 10 }, { width: 16 }, { width: 32 },
+        { width: 8 }, { width: 18 }, { width: 16 },
+      ]
+      const NC = 7
+      spacer(ws, 1, NC)
+      paintRow(ws, 2, NC, C.darkBg, 30)
+      ws.mergeCells('A2:G2')
+      applyCell(ws.getRow(2).getCell(1), { value: 'SALES TRANSACTIONS', font: fnt(C.emerald, 16, true), align: aln('left', 'middle'), fill: fg(C.darkBg) })
+      paintRow(ws, 3, NC, C.darkBg, 14)
+      ws.mergeCells('A3:G3')
+      applyCell(ws.getRow(3).getCell(1), { value: `Period: ${dateLabel}`, font: fnt(C.zinc500, 10, false, true), align: aln('left', 'middle'), fill: fg(C.darkBg) })
+      spacer(ws, 4, NC)
+      sectionTitle(ws, 5, 'TRANSACTIONS', NC, C.emerald)
+      tableHeader(ws, 6, ['DATE', 'TIME', 'TXN ID', 'PRODUCT', 'QTY', 'UNIT PRICE (PHP)', 'TOTAL (PHP)'], NC, C.emerald)
+
+      if (todaySales.length === 0) {
+        paintRow(ws, 7, NC, C.rowLight, 16)
+        applyCell(ws.getRow(7).getCell(1), { value: 'No sales recorded for this period.', font: fnt(C.zinc500, 10, false, true), align: aln('left', 'middle') })
+      } else {
+        todaySales.forEach((s, ri) => {
+          const up = n(s.quantity) > 0 ? n(s.total) / n(s.quantity) : 0
+          dataRow(ws, 7 + ri, [fmtD(s.createdAt), fmtT(s.createdAt), s.id ? '#' + s.id.slice(-6).toUpperCase() : '', s.productName ?? '', n(s.quantity), up, n(s.total)], NC, {
+            alt: ri % 2 === 1,
+            numfmts: { 5: INT, 6: PESO, 7: PESO },
+            colors: { 3: C.sky, 7: C.white },
+          })
+        })
+        totalRow(ws, 7 + todaySales.length, ['', '', '', '', '', 'SUBTOTAL', n(kpi.revenue)], NC, C.emerald)
+        ws.getRow(7 + todaySales.length).getCell(7).numFmt = PESO
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // SHEET 3 — EXPENSES
+    // ══════════════════════════════════════════════════════════════════════════
+    {
+      const ws = wb.addWorksheet('Expenses', {
+        properties: { tabColor: { argb: 'FF' + C.amber } },
+        views: [{ showGridLines: false, state: 'frozen', ySplit: 6 }],
+      })
+      ws.columns = [{ width: 14 }, { width: 10 }, { width: 40 }, { width: 18 }, { width: 10 }]
+      const NC = 5
+      spacer(ws, 1, NC)
+      paintRow(ws, 2, NC, C.darkBg, 30)
+      ws.mergeCells('A2:E2')
+      applyCell(ws.getRow(2).getCell(1), { value: 'EXPENSES', font: fnt(C.amber, 16, true), align: aln('left', 'middle'), fill: fg(C.darkBg) })
+      paintRow(ws, 3, NC, C.darkBg, 14)
+      spacer(ws, 4, NC)
+      sectionTitle(ws, 5, 'ACTIVE EXPENSES', NC, C.amber)
+      tableHeader(ws, 6, ['DATE', 'TIME', 'DESCRIPTION', 'AMOUNT (PHP)', ''], NC, C.amber)
+
+      if (activeExpenses.length === 0) {
+        paintRow(ws, 7, NC, C.rowLight, 16)
+        applyCell(ws.getRow(7).getCell(1), { value: 'No expenses recorded for this period.', font: fnt(C.zinc500, 10, false, true) })
+      } else {
+        activeExpenses.forEach((e, ri) => {
+          dataRow(ws, 7 + ri, [fmtD(e.createdAt), fmtT(e.createdAt), e.description ?? e.productName ?? '', n(e.amount)], NC, {
+            alt: ri % 2 === 1, numfmts: { 4: PESO }, colors: { 4: C.white },
+          })
+        })
+        totalRow(ws, 7 + activeExpenses.length, ['', '', 'SUBTOTAL', n(kpi.expenses), ''], NC, C.amber)
+        ws.getRow(7 + activeExpenses.length).getCell(4).numFmt = PESO
+      }
+
+      // Voided expenses
+      if (voidedExpenses.length > 0) {
+        let r = 7 + activeExpenses.length + 2
+        spacer(ws, r - 1, NC)
+        sectionTitle(ws, r, 'VOIDED EXPENSES', NC, C.red)
+        tableHeader(ws, r + 1, ['DATE', 'TIME', 'DESCRIPTION', 'AMOUNT (PHP)', 'STATUS'], NC, C.red)
+        voidedExpenses.forEach((e, ri) => {
+          paintRow(ws, r + 2 + ri, NC, C.voidBg, 16)
+          const row = ws.getRow(r + 2 + ri)
+          applyCell(row.getCell(1), { value: fmtD(e.createdAt), font: fnt(C.zinc400, 10), align: aln('left', 'middle') })
+          applyCell(row.getCell(2), { value: fmtT(e.createdAt), font: fnt(C.zinc400, 10), align: aln('left', 'middle') })
+          applyCell(row.getCell(3), { value: e.description ?? e.productName ?? '', font: fnt(C.zinc400, 10), align: aln('left', 'middle') })
+          applyCell(row.getCell(4), { value: n(e.amount), font: fnt(C.red, 10, true), align: aln('right', 'middle'), numfmt: PESO })
+          applyCell(row.getCell(5), { value: 'VOIDED', font: fnt(C.red, 9, true), align: aln('center', 'middle') })
+        })
+      }
+    }
+
+    // ══════════════════════════════════════════════════════════════════════════
+    // SHEET 4 — VOIDS (only if any)
+    // ══════════════════════════════════════════════════════════════════════════
+    if (todayVoids.length > 0) {
+      const ws = wb.addWorksheet('Voids', {
+        properties: { tabColor: { argb: 'FF' + C.red } },
+        views: [{ showGridLines: false, state: 'frozen', ySplit: 5 }],
+      })
+      ws.columns = [{ width: 14 }, { width: 10 }, { width: 30 }, { width: 10 }, { width: 18 }, { width: 16 }]
+      const NC = 6
+      spacer(ws, 1, NC)
+      paintRow(ws, 2, NC, C.darkBg, 30)
+      ws.mergeCells('A2:F2')
+      applyCell(ws.getRow(2).getCell(1), { value: 'VOIDED TRANSACTIONS', font: fnt(C.red, 16, true), align: aln('left', 'middle'), fill: fg(C.darkBg) })
+      spacer(ws, 3, NC)
+      sectionTitle(ws, 4, 'VOID RECORDS', NC, C.red)
+      tableHeader(ws, 5, ['DATE', 'TIME', 'PRODUCT', 'QTY', 'REVENUE (PHP)', 'PROFIT (PHP)'], NC, C.red)
+
+      todayVoids.forEach((s, ri) => {
+        paintRow(ws, 6 + ri, NC, C.voidBg, 16)
+        const row = ws.getRow(6 + ri)
+        applyCell(row.getCell(1), { value: fmtD(s.createdAt), font: fnt(C.zinc400, 10), align: aln('left', 'middle') })
+        applyCell(row.getCell(2), { value: fmtT(s.createdAt), font: fnt(C.zinc400, 10), align: aln('left', 'middle') })
+        applyCell(row.getCell(3), { value: s.productName ?? '', font: fnt(C.zinc300, 10), align: aln('left', 'middle') })
+        applyCell(row.getCell(4), { value: Math.abs(n(s.quantity)), font: fnt(C.zinc400, 10), align: aln('right', 'middle'), numfmt: INT })
+        applyCell(row.getCell(5), { value: Math.abs(n(s.total)), font: fnt(C.red, 10, true), align: aln('right', 'middle'), numfmt: PESO })
+        applyCell(row.getCell(6), { value: Math.abs(n(s.profit)), font: fnt(C.red, 10, true), align: aln('right', 'middle'), numfmt: PESO })
+      })
+
+      const tr = 6 + todayVoids.length
+      totalRow(ws, tr, ['', '', 'TOTALS', voidKpi.quantity, n(voidKpi.revenue), n(voidKpi.profit)], NC, C.red, 20)
+      ws.getRow(tr).getCell(4).numFmt = INT
+      ws.getRow(tr).getCell(5).numFmt = PESO
+      ws.getRow(tr).getCell(6).numFmt = PESO
+      ws.getRow(tr).getCell(5).font = fnt(C.red, 12, true)
+      ws.getRow(tr).getCell(6).font = fnt(C.red, 12, true)
+    }
+
+    // ── Write & download ───────────────────────────────────────────────────────
+    const buffer = await wb.xlsx.writeBuffer()
+    const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `financial-report-${startDate}-to-${endDate}.csv`
+    a.download = `financial-report-${startDate}-to-${endDate}.xlsx`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -277,13 +646,13 @@ export default function DailyReportPage() {
             {/* Action buttons */}
             <div className="no-print flex gap-2 flex-wrap sm:mt-1">
               <button
-                onClick={exportCsv}
+                onClick={exportXlsx}
                 className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 min-h-[40px] px-4 py-2 text-xs font-black tracking-wide rounded-xl border border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 hover:border-zinc-600 active:scale-[0.97] transition-all duration-150"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
                 </svg>
-                Export CSV
+                Export XLSX
               </button>
               <button
                 onClick={() => window.print()}
