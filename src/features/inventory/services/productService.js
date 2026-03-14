@@ -2,16 +2,21 @@ import { dbPromise } from '../../../lib/db'
 import { createProductModel } from '../types/product'
 import { enqueueSync } from './syncService'
 import { recordInventoryEvent } from './inventoryEventService'
+import { getCurrentUserId } from '../../../lib/authService'
+import { pushSingleProduct } from '../../../services/productSyncService'
 
 export async function createProduct(data) {
   const db = await dbPromise
+  const userId = await getCurrentUserId()
   const initialStock = Number(data.stock) || 0
-  const product = createProductModel({ ...data, stock: 0 })
+  const product = createProductModel({ ...data, stock: 0, user_id: userId })
   await db.put('products', product)
   await enqueueSync({ action: 'CREATE', entity: 'product', payload: product })
   if (initialStock > 0) {
     await adjustStock(product.id, initialStock, 'restock')
   }
+  // Fire-and-forget cloud push — never blocks POS
+  pushSingleProduct({ ...product, stock: initialStock })
   return { ...product, stock: initialStock }
 }
 
@@ -31,6 +36,8 @@ export async function updateProduct(id, changes) {
   }
   await db.put('products', updated)
   await enqueueSync({ action: 'UPDATE', entity: 'product', payload: updated })
+  // Fire-and-forget cloud push
+  pushSingleProduct(updated)
   return updated
 }
 
@@ -61,6 +68,8 @@ export async function adjustStock(id, delta, reason = 'correction') {
     payload: updated,
     baseVersion: product.version ?? 0,
   })
+  // Fire-and-forget cloud push for stock changes
+  pushSingleProduct(updated)
 
   await recordInventoryEvent({
     productId:   id,
@@ -77,6 +86,7 @@ export async function adjustStock(id, delta, reason = 'correction') {
       costPrice: product.costPrice,
       amount: delta * product.costPrice,
     })
+    const userId = await getCurrentUserId()
     await db.put('expenses', {
       id: crypto.randomUUID(),
       type: 'inventory',
@@ -84,6 +94,7 @@ export async function adjustStock(id, delta, reason = 'correction') {
       productName: product.name,
       quantity: delta,
       amount: delta * product.costPrice,
+      user_id: userId,
       createdAt: new Date().toISOString(),
     })
     console.log('Expense written successfully')
@@ -94,7 +105,18 @@ export async function adjustStock(id, delta, reason = 'correction') {
 
 export async function getProducts(filters = {}) {
   const db = await dbPromise
+  const userId = await getCurrentUserId()
   let products = await db.getAll('products')
+
+  // Migrate legacy records that predate user_id
+  if (userId) {
+    const toMigrate = products.filter(p => !p.user_id)
+    for (const p of toMigrate) {
+      const migrated = { ...p, user_id: userId }
+      await db.put('products', migrated)
+    }
+    products = products.map(p => p.user_id ? p : { ...p, user_id: userId })
+  }
 
   // Backwards-compatible defaults for products created before schema upgrade
   products = products.map(p => ({
@@ -103,6 +125,11 @@ export async function getProducts(filters = {}) {
     category: p.category || 'General',
     unitType: p.unitType || 'piece',
   }))
+
+  // Filter to current user's records only
+  if (userId) {
+    products = products.filter(p => p.user_id === userId)
+  }
 
   if (!filters.includeArchived) {
     products = products.filter(p => !p.isArchived)

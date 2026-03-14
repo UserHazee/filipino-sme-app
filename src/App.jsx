@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import useSyncEngine from './hooks/useSyncEngine'
 import SyncIndicator from './components/SyncIndicator'
 import DashboardPage from './features/dashboard/pages/DashboardPage'
@@ -8,11 +8,31 @@ import ExpensesPage from './features/expenses/pages/ExpensesPage'
 import DailyReportPage from './features/reports/pages/DailyReportPage'
 import SalesHistoryPage from './features/sales/pages/SalesHistoryPage'
 import StockMovementsPage from './features/inventory/pages/StockMovementsPage'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import LoginPage from './pages/LoginPage'
+import SignupPage from './pages/SignupPage'
+
+// ── Protected route ───────────────────────────────────────────────────────────
+
+function ProtectedRoute({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-slate-700 border-t-blue-400 rounded-full animate-spin" />
+      </div>
+    )
+  }
+  if (!user) return <Navigate to="/login" replace />
+  return children
+}
 
 // ── Desktop top nav ───────────────────────────────────────────────────────────
 
 function TopNav() {
   const { pathname } = useLocation()
+  const { logout } = useAuth()
+  const navigate = useNavigate()
 
   const links = [
     { to: '/dashboard', label: 'Dashboard' },
@@ -23,6 +43,11 @@ function TopNav() {
     { to: '/sales-history', label: 'History' },
     { to: '/stock-movements', label: 'Movements' },
   ]
+
+  async function handleLogout() {
+    await logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <nav
@@ -61,8 +86,14 @@ function TopNav() {
         )
       })}
 
-      <span className="ml-auto pl-2 flex-none">
+      <span className="ml-auto pl-2 flex-none flex items-center gap-3">
         <SyncIndicator />
+        <button
+          onClick={handleLogout}
+          className="px-3 py-1.5 rounded-lg text-xs font-bold tracking-wide text-zinc-500 hover:text-red-400 hover:bg-red-500/10 transition-all duration-150"
+        >
+          Sign out
+        </button>
       </span>
     </nav>
   )
@@ -236,24 +267,34 @@ function AppShell() {
     <>
       <TopNav />
       <Routes>
-        <Route path="/dashboard" element={<DashboardPage />} />
-        <Route path="/inventory" element={<InventoryPage />} />
-        <Route path="/sales" element={<SalesPage />} />
-        <Route path="/expenses" element={<ExpensesPage />} />
-        <Route path="/report" element={<DailyReportPage />} />
-        <Route path="/sales-history" element={<SalesHistoryPage />} />
-        <Route path="/stock-movements" element={<StockMovementsPage />} />
-        <Route path="*" element={<DashboardPage />} />
+        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="/inventory" element={<ProtectedRoute><InventoryPage /></ProtectedRoute>} />
+        <Route path="/sales" element={<ProtectedRoute><SalesPage /></ProtectedRoute>} />
+        <Route path="/expenses" element={<ProtectedRoute><ExpensesPage /></ProtectedRoute>} />
+        <Route path="/report" element={<ProtectedRoute><DailyReportPage /></ProtectedRoute>} />
+        <Route path="/sales-history" element={<ProtectedRoute><SalesHistoryPage /></ProtectedRoute>} />
+        <Route path="/stock-movements" element={<ProtectedRoute><StockMovementsPage /></ProtectedRoute>} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
+        <Route path="*" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
       </Routes>
-      <BottomNav />
+      <BottomNavConditional />
     </>
   )
+}
+
+function BottomNavConditional() {
+  const { pathname } = useLocation()
+  if (pathname === '/login' || pathname === '/signup') return null
+  return <BottomNav />
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AppShell />
+      <AuthProvider>
+        <AppShell />
+      </AuthProvider>
     </BrowserRouter>
   )
 }

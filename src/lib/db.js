@@ -1,6 +1,6 @@
 import { openDB } from 'idb'
 
-export const dbPromise = openDB('sme-db', 7, {
+export const dbPromise = openDB('sme-db', 8, {
     upgrade(db, oldVersion, newVersion, transaction) {
         if (!db.objectStoreNames.contains('products')) {
             db.createObjectStore('products', { keyPath: 'id' })
@@ -36,5 +36,14 @@ export const dbPromise = openDB('sme-db', 7, {
             if (!store.indexNames.contains('by_reference')) store.createIndex('by_reference', 'referenceId', { unique: false })
             if (!store.indexNames.contains('by_type'))      store.createIndex('by_type',      'eventType',   { unique: false })
         }
+
+        // v8: add cloud_synced index on sales for efficient pending-sync queries
+        if (db.objectStoreNames.contains('sales') && oldVersion < 8) {
+            const salesStore = transaction.objectStore('sales')
+            if (!salesStore.indexNames.contains('by_cloud_synced')) {
+                salesStore.createIndex('by_cloud_synced', 'cloud_synced', { unique: false })
+            }
+        }
     },
 })
+

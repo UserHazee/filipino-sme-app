@@ -24,6 +24,7 @@ export function createProductModel(overrides = {}) {
     sellingPrice:      overrides.sellingPrice      ?? 0,
     stock:             overrides.stock             ?? 0,
     lowStockThreshold: overrides.lowStockThreshold ?? 5,
+    user_id:           overrides.user_id           ?? null,
     branchId:          overrides.branchId          ?? 'main',
     supplierId:        overrides.supplierId        ?? null,
     imageUrl:          overrides.imageUrl          ?? null,
