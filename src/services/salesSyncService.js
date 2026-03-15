@@ -73,17 +73,9 @@ export async function pushSaleToCloud(sale) {
 
   const { error } = await supabase
     .from('sales')
-    .insert([row])
+    .upsert([row], { onConflict: 'id' })
 
-  if (error) {
-    // 23505 = unique_violation (duplicate key) — record already exists, mark it synced
-    if (error.code === '23505') {
-      const db = await dbPromise
-      await db.put('sales', { ...sale, cloud_synced: true })
-      return true
-    }
-    throw new Error(`Sale push failed: ${error.message}`)
-  }
+  if (error) throw new Error(`Sale push failed: ${error.message}`)
 
   // Mark local record as synced
   const db = await dbPromise

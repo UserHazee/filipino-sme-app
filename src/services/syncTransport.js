@@ -16,6 +16,31 @@ export async function sendSyncJob(item) {
   return { newVersion: (item.baseVersion ?? 0) + 1 }
 }
 
+// Map camelCase local product object → snake_case Supabase columns
+function productToCloudRow(p) {
+  return {
+    id:                  p.id,
+    user_id:             p.user_id,
+    name:                p.name              ?? '',
+    sku:                 p.sku               ?? '',
+    description:         p.description       ?? '',
+    category:            p.category          ?? 'General',
+    unit:                p.unit              ?? 'pcs',
+    unit_type:           p.unitType          ?? 'piece',
+    cost_price:          p.costPrice         ?? 0,
+    selling_price:       p.sellingPrice      ?? 0,
+    stock:               p.stock             ?? 0,
+    low_stock_threshold: p.lowStockThreshold ?? 5,
+    branch_id:           p.branchId          ?? 'main',
+    supplier_id:         p.supplierId        ?? null,
+    image_url:           p.imageUrl          ?? null,
+    is_archived:         p.isArchived        ?? false,
+    version:             p.version           ?? 1,
+    created_at:          p.createdAt,
+    updated_at:          p.updatedAt,
+  }
+}
+
 export async function sendBatchSyncJobs(items) {
   const rawRows = items
     .filter(item => item.entity === 'product' && item.payload)
@@ -33,9 +58,10 @@ export async function sendBatchSyncJobs(items) {
   )
 
   if (deduped.length > 0) {
+    const cloudRows = deduped.map(productToCloudRow)
     const { error } = await supabase
       .from('products')
-      .upsert(deduped, { onConflict: 'id' })
+      .upsert(cloudRows, { onConflict: 'id' })
 
     if (error) throw new SyncPermanentError(error.message)
   }
